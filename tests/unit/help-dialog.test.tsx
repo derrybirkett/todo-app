@@ -10,6 +10,7 @@ vi.mock('@/actions/todos', () => ({
   toggleTodo: (...args: unknown[]) => toggleTodoMock(...args),
   deleteTodo: (...args: unknown[]) => deleteTodoMock(...args),
   updateTodo: (...args: unknown[]) => updateTodoMock(...args),
+  restoreTodo: vi.fn(),
 }))
 
 import { TodoListClient } from '@/components/todo-list-client'

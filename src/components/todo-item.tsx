@@ -74,12 +74,14 @@ export function TodoItem({
   editing = false,
   onStartEdit,
   onEndEdit,
+  onDelete,
 }: {
   todo: Todo
   selected?: boolean
   editing?: boolean
   onStartEdit?: () => void
   onEndEdit?: () => void
+  onDelete?: () => void
 }) {
   if (editing) {
     return (
@@ -124,7 +126,14 @@ export function TodoItem({
       >
         {todo.title}
       </button>
-      <form action={deleteTodo.bind(null, todo.id)}>
+      <form
+        action={() => {
+          // Notify the parent first so the undo notice shows immediately,
+          // without waiting on the server round trip.
+          onDelete?.()
+          return deleteTodo(todo.id)
+        }}
+      >
         <Button type="submit" variant="ghost" size="sm" aria-label="Delete todo" className="text-muted-foreground hover:text-destructive">
           ×
         </Button>

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react'
 import { TodoItem } from './todo-item'
 import { HelpDialog } from './help-dialog'
+import { UndoNotice, useUndoDelete } from './undo-notice'
 import { toggleTodo, deleteTodo } from '@/actions/todos'
 import type { Todo } from '@prisma/client'
 
@@ -11,6 +12,7 @@ export function TodoListClient({ todos, emptyMessage = 'No todos yet. Add one ab
   const [editingId, setEditingId] = useState<string | null>(null)
   const [helpOpen, setHelpOpen] = useState(false)
   const [, startTransition] = useTransition()
+  const { deleted, recordDeletion, undoDelete } = useUndoDelete()
 
   // Mirror helpOpen into a ref so the single window keydown handler always sees
   // the latest value without needing to reattach.
@@ -83,6 +85,15 @@ export function TodoListClient({ todos, emptyMessage = 'No todos yet. Add one ab
         return
       }
 
+      // `u` undoes the most recent delete. Handled before the empty-list bail
+      // so undoing the deletion of the *last* todo still works. It is a silent
+      // no-op when the undo buffer is empty.
+      if (e.key === 'u' || e.key === 'U') {
+        e.preventDefault()
+        undoDelete()
+        return
+      }
+
       const currentTodos = todosRef.current
       if (currentTodos.length === 0) return
 
@@ -126,6 +137,8 @@ export function TodoListClient({ todos, emptyMessage = 'No todos yet. Add one ab
           if (idx === currentTodos.length - 1 && idx > 0) {
             setSelectedIndex(idx - 1)
           }
+          // Record before the round trip so the notice is up instantly.
+          recordDeletion(todo)
           startTransition(() => {
             void deleteTodo(todo.id)
           })
@@ -138,11 +151,16 @@ export function TodoListClient({ todos, emptyMessage = 'No todos yet. Add one ab
 
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [isTypingTarget])
+  }, [isTypingTarget, recordDeletion, undoDelete])
+
+  const notice = deleted ? (
+    <UndoNotice title={deleted.title} onUndo={undoDelete} />
+  ) : null
 
   if (todos.length === 0) {
     return (
       <>
+        {notice}
         <p className="text-sm text-muted-foreground text-center py-8">
           {emptyMessage}
         </p>
@@ -153,6 +171,7 @@ export function TodoListClient({ todos, emptyMessage = 'No todos yet. Add one ab
 
   return (
     <>
+      {notice}
       <div role="listbox" aria-label="Todos" data-testid="todo-list">
         {todos.map((todo, i) => (
           <TodoItem
@@ -165,6 +184,7 @@ export function TodoListClient({ todos, emptyMessage = 'No todos yet. Add one ab
               setEditingId(todo.id)
             }}
             onEndEdit={() => setEditingId(null)}
+            onDelete={() => recordDeletion(todo)}
           />
         ))}
       </div>

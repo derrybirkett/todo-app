@@ -15,7 +15,8 @@ vi.mock('@/lib/db', () => ({
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 
 import { prisma } from '@/lib/db'
-import { getTodos, createTodo, toggleTodo, updateTodo, deleteTodo, type FilterType } from '@/actions/todos'
+import { revalidatePath } from 'next/cache'
+import { getTodos, createTodo, toggleTodo, updateTodo, deleteTodo, restoreTodo, type FilterType } from '@/actions/todos'
 
 const makeTodo = (overrides = {}) => ({
   id: '1',
@@ -115,5 +116,34 @@ describe('deleteTodo', () => {
     vi.mocked(prisma.todo.delete).mockResolvedValue(makeTodo())
     await deleteTodo('1')
     expect(prisma.todo.delete).toHaveBeenCalledWith({ where: { id: '1' } })
+  })
+})
+
+describe('restoreTodo', () => {
+  it('re-creates the todo with its title and completed state so it survives a reload', async () => {
+    vi.mocked(prisma.todo.create).mockResolvedValue(makeTodo({ title: 'Was done', completed: true }))
+    await restoreTodo('Was done', true)
+    expect(prisma.todo.create).toHaveBeenCalledWith({
+      data: { title: 'Was done', completed: true },
+    })
+    expect(revalidatePath).toHaveBeenCalledWith('/')
+  })
+
+  it('defaults completed to false and trims the title', async () => {
+    vi.mocked(prisma.todo.create).mockResolvedValue(makeTodo({ title: 'Plain' }))
+    await restoreTodo('  Plain  ')
+    expect(prisma.todo.create).toHaveBeenCalledWith({
+      data: { title: 'Plain', completed: false },
+    })
+  })
+
+  it('rejects an empty / whitespace-only title (server functions are a public endpoint)', async () => {
+    await restoreTodo('   ')
+    expect(prisma.todo.create).not.toHaveBeenCalled()
+  })
+
+  it('rejects a non-string title', async () => {
+    await restoreTodo(undefined as unknown as string)
+    expect(prisma.todo.create).not.toHaveBeenCalled()
   })
 })

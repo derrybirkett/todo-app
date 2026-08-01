@@ -12,6 +12,7 @@ vi.mock('@/actions/todos', () => ({
   deleteTodo: (...args: unknown[]) => deleteTodoMock(...args),
   updateTodo: (...args: unknown[]) => updateTodoMock(...args),
   createTodo: (...args: unknown[]) => createTodoMock(...args),
+  restoreTodo: vi.fn(),
 }))
 
 import { AddTodoForm } from '@/components/add-todo-form'
