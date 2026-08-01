@@ -15,6 +15,7 @@ export const SHORTCUTS: Shortcut[] = [
   { keys: ['space'], description: 'Toggle complete' },
   { keys: ['e'], description: 'Edit title' },
   { keys: ['d'], description: 'Delete' },
+  { keys: ['u'], description: 'Undo last delete' },
   { keys: ['?'], description: 'Show this help' },
 ]
 

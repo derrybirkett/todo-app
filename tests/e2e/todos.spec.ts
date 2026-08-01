@@ -12,9 +12,13 @@ test('can add, complete, and delete a todo', async ({ page }) => {
   await page.click('button[aria-label="Mark complete"]')
   await expect(page.getByText('Buy groceries')).toHaveClass(/line-through/)
 
-  // Delete
+  // Delete — the row goes away, but an undo notice naming it takes its place,
+  // so scope the assertion to the list rows rather than the whole page.
   await page.click('button[aria-label="Delete todo"]')
-  await expect(page.getByText('Buy groceries')).not.toBeVisible()
+  await expect(
+    page.locator('[data-testid="todo-row"]').filter({ hasText: 'Buy groceries' })
+  ).toHaveCount(0)
+  await expect(page.getByTestId('undo-notice')).toContainText('Buy groceries')
 })
 
 test('filter bar is visible with All, Active, Completed options', async ({ page }) => {

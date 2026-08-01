@@ -80,3 +80,19 @@
 - [x] The `/` shortcut is documented in the keyboard cheatsheet overlay
 - [x] Layout remains mobile responsive; tapping the input to focus it continues to work on touch devices
 - [x] Unit tests cover focusing via `/`, suppression of the inserted character, and that `/` does not steal focus while typing
+
+## Undo Last Delete — 2026-08-01
+
+**Brief:** After deleting a todo, an inline "Deleted '<title>' — Undo" notice appears and `u` (or the Undo control) restores the most recently deleted todo with its original title and completed state.
+**Tests added:** 24 unit tests (20 component + 4 server action)
+**Acceptance criteria:**
+- [x] After deleting a todo (via `d` or the delete button), an inline notice appears showing the deleted todo's title and an Undo control
+- [x] Pressing `u` (when not typing in an input/textarea/select/contenteditable and the help overlay is closed) restores the most recently deleted todo
+- [x] Activating the Undo control with mouse/touch, or with the keyboard via Tab + Enter, restores the same todo
+- [x] The restored todo reappears in the list with its original title and its original completed state, and persists across a page reload
+- [x] Only the single most recent delete is undoable; after a successful undo the notice disappears and pressing `u` again does nothing
+- [x] The notice auto-dismisses after a short delay, and a second delete replaces the notice rather than stacking a new one
+- [x] Pressing `u` when nothing has been deleted (or after the notice dismissed) is a no-op — no errors, no console noise
+- [x] The `u` / undo shortcut is documented in the keyboard cheatsheet overlay
+- [x] The notice is mobile responsive — fits within the viewport with no horizontal overflow, long titles truncate, tap target is at least 44px
+- [x] Unit tests cover: undo via `u`, undo via the control, no-op when nothing was deleted, and suppression while typing in an input

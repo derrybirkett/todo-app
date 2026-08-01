@@ -10,13 +10,8 @@ const EMPTY_MESSAGES: Record<FilterType, string> = {
 export async function TodoList({ filter = 'all' }: { filter?: FilterType }) {
   const todos = await getTodos(filter)
 
-  if (todos.length === 0) {
-    return (
-      <p className="text-sm text-muted-foreground text-center py-8">
-        {EMPTY_MESSAGES[filter]}
-      </p>
-    )
-  }
-
-  return <TodoListClient todos={todos} />
+  // Always render the client component, even when empty — it owns the empty
+  // message, the shortcut handler and the undo notice, all of which must
+  // survive deleting the last todo.
+  return <TodoListClient todos={todos} emptyMessage={EMPTY_MESSAGES[filter]} />
 }

@@ -48,3 +48,16 @@ export async function deleteTodo(id: string) {
   await prisma.todo.delete({ where: { id } })
   revalidatePath('/')
 }
+
+// Undo for the most recent delete. The row is re-created rather than resurrected
+// — preserving the original id/position is out of scope — so the restored todo
+// only needs its title and completed state to come back. Arguments come from the
+// client over a public POST endpoint, so validate them here too.
+export async function restoreTodo(title: string, completed: boolean = false) {
+  const trimmed = typeof title === 'string' ? title.trim() : ''
+  if (!trimmed) return
+  await prisma.todo.create({
+    data: { title: trimmed, completed: completed === true },
+  })
+  revalidatePath('/')
+}
