@@ -1,34 +1,40 @@
-# Feature Brief: `/` to Focus the Add-Todo Input
+# Feature Brief: Undo Last Delete
 
-**Date:** 2026-07-08
+**Date:** 2026-08-01
 **Priority:** High
-**Estimated complexity:** Small
+**Estimated complexity:** Medium
 
 ## What to build
-A power user should be able to jump straight to adding a new todo from anywhere on the page by pressing `/`, without reaching for the mouse. The key press moves focus into the "Add a todo..." input so they can start typing immediately, keeping the app fully keyboard-driven.
+Deleting a todo is currently instant and irreversible — one stray `d` press and the item is gone forever. Give the user a way to take it back: after a delete, an unobtrusive inline "Deleted '<title>' — Undo" notice appears, and pressing `u` restores the most recently deleted todo. The restored todo comes back with its original title and completed state, so an accidental keystroke costs nothing.
 
 ## Acceptance criteria
-- [ ] Pressing `/` (when not already typing in an input/textarea/select/contenteditable) moves keyboard focus to the add-todo input
-- [ ] The `/` character is not inserted into the input — focusing consumes the key press
-- [ ] While focus is in the add-todo input, the list shortcuts (j/k/space/e/d/?) do not fire (reuses the existing `isTypingTarget` guard)
-- [ ] Pressing `/` while already typing in any input/textarea/select/contenteditable behaves normally (inserts the character, does not steal focus)
-- [ ] Pressing `Escape` while the add-todo input is focused blurs it, returning control to the list shortcuts
-- [ ] The `/` shortcut works whether or not any todos exist (including the empty-list state)
-- [ ] The `/` shortcut is documented in the keyboard cheatsheet overlay alongside the existing shortcuts
-- [ ] Layout remains mobile responsive; tapping the input to focus it continues to work on touch devices
-- [ ] Unit tests cover focusing via `/`, suppression of the inserted character, and that `/` does not steal focus while already typing in an input
+- [ ] After deleting a todo (via `d` or the delete button), an inline notice appears showing the deleted todo's title and an Undo control
+- [ ] Pressing `u` (when not typing in an input/textarea/select/contenteditable and the help overlay is closed) restores the most recently deleted todo
+- [ ] Activating the Undo control with mouse/touch, or with the keyboard via Tab + Enter, restores the same todo
+- [ ] The restored todo reappears in the list with its original title and its original completed state, and persists across a page reload
+- [ ] Only the single most recent delete is undoable; after a successful undo the notice disappears and pressing `u` again does nothing
+- [ ] The notice auto-dismisses after a short delay, and a second delete replaces the notice rather than stacking a new one
+- [ ] Pressing `u` when nothing has been deleted (or after the notice dismissed) is a no-op — no errors, no console noise
+- [ ] The `u` / undo shortcut is documented in the keyboard cheatsheet overlay
+- [ ] The notice is mobile responsive — fits within the viewport with no horizontal overflow, long titles truncate, tap target is at least 44px
+- [ ] Unit tests cover: undo via `u`, undo via the control, no-op when nothing was deleted, and suppression while typing in an input
 
 ## Constraints
 - Stack: Next.js, Tailwind + shadcn, Prisma + SQLite (local) / Neon Postgres (prod), Vitest + Playwright
 - Read the relevant guide in `node_modules/next/dist/docs/` before writing code — this Next.js has breaking changes
-- Keyboard-first and speed-first: focusing must feel instant
+- Keyboard-first: the whole flow must be completable without a mouse
+- Speed-first: the notice appears immediately on delete, no waiting on a round trip
+- Minimal UI: a single quiet line, not a heavy modal or floating chrome stack
 - Mobile responsive required
-- Use only the allowed dependencies in `config.yml`; do not add new packages
+- Use only the allowed dependencies in `config.yml` — no new toast/notification library
 - Honour the `avoid:` list — no auth, no sharing, no push notifications, no drag-and-drop
-- Reuse the existing `isTypingTarget` guard and global keydown handler in `todo-list-client.tsx`
+- Reuse the existing `isTypingTarget` guard and the single window keydown handler in `todo-list-client.tsx`
 
 ## Out of scope
-- Remapping or configuring which key focuses the input
-- Any change to how todos are created, validated, or persisted
-- A separate search box or command palette (search by title is a later backlog item)
-- Scroll-into-view / smooth-scroll behaviour beyond native browser focus
+- An undo *stack* / multi-level undo history — only the last delete
+- Undo for edits, toggles, or creates
+- A trash / archive view or soft-delete UI
+- Persisting the undo buffer across page reloads or between browser tabs
+- Preserving the deleted todo's original database id or list position
+- Installing a third-party toast library
+- Drag-and-drop or reordering
